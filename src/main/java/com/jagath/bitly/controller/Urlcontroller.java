@@ -9,30 +9,31 @@ import java.util.Map;
  @RestController
  @RequestMapping
  public class Urlcontroller {
-        private final Urlservice urlservice;
-        @Autowired
-        public Urlcontroller(Urlservice urlService) {
-            this.urlservice = urlService;
-        }// Endpoint 1: Shorten a URL
-        @PostMapping("/api/v1/shorten")
-        public ResponseEntity<Map<String, String>> shortenUrl(@RequestBody Map<String, String> request) {
-            String longUrl = request.get("longUrl");
-            if (longUrl == null || longUrl.isEmpty()) {
-                return ResponseEntity.badRequest().body(Map.of("error", "longUrl parameter is required"));}
-            String shortCode = urlservice.shortenUrl(longUrl);
-            return ResponseEntity.ok(Map.of(
-                    "shortCode", shortCode,
-                    "shortUrl", "http://localhost:8080/" + shortCode));}
-        // Endpoint 2: Redirect short URL to long URL
-        @GetMapping("/{shortCode}")
-        public ResponseEntity<Void> redirectToLongUrl(@PathVariable String shortCode) {
-            String longUrl = urlservice.getLongUrl(shortCode);
-            if (longUrl == null) {
-                return ResponseEntity.status(HttpStatus.NOT_FOUND).build();}
-            // Return HTTP 302 Found redirecting to the destination URL
-            return ResponseEntity.status(HttpStatus.FOUND)
-                    .location(URI.create(longUrl))
-                    .build();
-        }
-    }
+     private final Urlservice urlservice;
 
+     public Urlcontroller(Urlservice urlservice) {
+         this.urlservice = urlservice;
+     }
+
+     @PostMapping("/shorten")
+     public ResponseEntity<String> createShortLink(@RequestBody Map<String, String> request) {
+         // 1. Safely parse the JSON payload and pull out ONLY the clean link text
+         String cleanUrl = request.get("longurl");
+
+         // 2. Pass the clean string ("https://github.com/jk-hustler") to get shortened
+         String shortCode = urlservice.shortenUrl(cleanUrl);
+         return ResponseEntity.ok(shortCode);
+     }
+
+     // Intercepts browser requests (e.g., http://localhost:8080/cb)
+     @GetMapping("/{shortCode}")
+     public ResponseEntity<Void> handleRedirect(@PathVariable String shortCode) {
+         // Calculates the numeric ID and reads the target URL row
+         String destinationUrl = urlservice.getLongUrl(shortCode);
+
+         // Triggers the universal browser redirection tripwire
+         return ResponseEntity.status(HttpStatus.FOUND)
+                 .location(URI.create(destinationUrl))
+                 .build();
+     }
+ }

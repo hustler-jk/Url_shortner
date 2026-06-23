@@ -1,35 +1,38 @@
 package com.jagath.bitly.service;
 import com.jagath.bitly.model.Urlmapping;
 import com.jagath.bitly.repository.Urlrepo;
+import com.jagath.bitly.util.Base62Converter;
+import lombok.NoArgsConstructor;
 import org.springframework.stereotype.Service;
-import java.util.UUID;
+import java.util.Optional;
 
-@Service public class Urlservice {
-Urlrepo urlrepo;
-public Urlservice(Urlrepo urlrepo){
+@Service
+ public class Urlservice {
+    private Urlrepo urlrepo;
+    private Base62Converter base62Converter;
+    public Urlservice(Urlrepo urlrepo, Base62Converter base62Converter){
     this.urlrepo = urlrepo;
-}
+        this.base62Converter = base62Converter;}
 
     public String shortenUrl(String longUrl) {
-        String shortUrl;
-        do {
-            shortUrl = UUID.randomUUID().toString().substring(0, 6);
-        } while(urlrepo.existsByShortUrl(shortUrl));
-        Urlmapping urlmapping = new Urlmapping();
-        urlmapping.setLongUrl(longUrl);
-        urlmapping.setShortUrl(shortUrl);
-   urlmapping.setCreatedAt(java.time.LocalDateTime.now());
+        Optional<Urlmapping> existingmapping = urlrepo.findBylongurl(longUrl);
+        if (existingmapping.isPresent()) {
+            return (base62Converter.encode(existingmapping.get().getId()));
+        }
 
-        urlrepo.save(urlmapping);
-        return shortUrl;
+        Urlmapping mapping = new Urlmapping(longUrl);
+        Urlmapping savedMapping = urlrepo.save(mapping);
+        return base62Converter.encode(savedMapping.getId());
     }
-//     👇 FIX THIS METHOD TO PREVENT CRASHES ON REDIRECTS
-    public String getLongUrl(String shorturl) {
-        return urlrepo.findByShortUrl(shorturl)
-                .map(mapping -> mapping.getLongUrl())
-                .orElse(null);
-    }
+    // Pipeline for resolving a clicked link
+    public String getLongUrl(String shortCode) {
+        // 1. Use pure math to decode the short code string back into the row number ID
+        Long targetId = base62Converter.decode(shortCode);
 
+        // 2. Perform a primary key lookup to fetch the corresponding long URL destination
+        return urlrepo.findById(targetId)
+                .map(Urlmapping::getLongurl)
+                .orElseThrow(() -> new IllegalArgumentException("Short code does not exist!"));
+    }
 }
-
 

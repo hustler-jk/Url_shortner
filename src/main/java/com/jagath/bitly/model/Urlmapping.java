@@ -8,20 +8,18 @@ import java.time.LocalDateTime;
 @Entity
 @AllArgsConstructor
 @NoArgsConstructor
-@Table(name ="Url_mappings")
+@Table(name ="Url_mappings" , indexes = {
+        @Index(name = "idx_long_url" , columnList = "longurl")
+})
 public class Urlmapping {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
-    @Column(nullable = false,  unique = true)
-    private String longUrl;
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String longurl;
     @Column (nullable = false , unique = true , length = 10)
-    private String shortUrl;
-    @Column(nullable = false, unique = true)
     private LocalDateTime createdAt;
-    public Urlmapping (String longUrl, String shortUrl) {
-        this.longUrl = longUrl;
-        this.shortUrl = shortUrl;
-    }
-
+    public Urlmapping (String longurl ) {
+        this.longurl = longurl;
+        this.createdAt = LocalDateTime.now();}
 }
