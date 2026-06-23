@@ -17,7 +17,7 @@ import java.util.Map;
 
      @PostMapping("/shorten")
      public ResponseEntity<String> createShortLink(@RequestBody Map<String, String> request) {
-         // 1. Safely parse the JSON payload and pull out ONLY the clean link text
+
          String cleanUrl = request.get("longurl");
 
 
