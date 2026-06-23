@@ -20,7 +20,7 @@ import java.util.Map;
          // 1. Safely parse the JSON payload and pull out ONLY the clean link text
          String cleanUrl = request.get("longurl");
 
-         // 2. Pass the clean string ("https://github.com/jk-hustler") to get shortened
+
          String shortCode = urlservice.shortenUrl(cleanUrl);
          return ResponseEntity.ok(shortCode);
      }
