@@ -1,38 +1,43 @@
 package com.jagath.bitly.service;
 import com.jagath.bitly.model.Urlmapping;
 import com.jagath.bitly.repository.Urlrepo;
-import com.jagath.bitly.util.Base62Converter;
-import lombok.NoArgsConstructor;
+import com.jagath.bitly.util.IDgenerator;
 import org.springframework.stereotype.Service;
 import java.util.Optional;
 
 @Service
  public class Urlservice {
     private Urlrepo urlrepo;
-    private Base62Converter base62Converter;
-    public Urlservice(Urlrepo urlrepo, Base62Converter base62Converter){
-    this.urlrepo = urlrepo;
-        this.base62Converter = base62Converter;}
+    private IDgenerator IDgenerator;
 
-    public String shortenUrl(String longUrl) {
-        Optional<Urlmapping> existingmapping = urlrepo.findBylongurl(longUrl);
+    public Urlservice(Urlrepo urlrepo, IDgenerator IDgenerator) {
+        this.urlrepo = urlrepo;
+        this.IDgenerator = IDgenerator;
+    }
+    // Production Service Core Layer
+    // CRITICAL: Ensure 'String longurl' is declared inside the method parentheses!
+    public String shortenUrl(String longurl) {
+
+        // 1. Hunt inside the long_url column for the real website link
+        Optional<Urlmapping> existingmapping = urlrepo.findBylongurl(longurl);
         if (existingmapping.isPresent()) {
-            return (base62Converter.encode(existingmapping.get().getId()));
+            return existingmapping.get().getShortCode();
         }
 
-        Urlmapping mapping = new Urlmapping(longUrl);
-        Urlmapping savedMapping = urlrepo.save(mapping);
-        return base62Converter.encode(savedMapping.getId());
+        // 2. Fallback execution path if it is a fresh destination address
+        String shortCode = IDgenerator.generateShortCode();
+        Urlmapping mapping = new Urlmapping(shortCode, longurl);
+
+        // 3. Save to your containerized warehouse
+        urlrepo.save(mapping);
+
+        return shortCode;
     }
+
     // Pipeline for resolving a clicked link
     public String getLongUrl(String shortCode) {
-        // 1. Use pure math to decode the short code string back into the row number ID
-        Long targetId = base62Converter.decode(shortCode);
-
-        // 2. Perform a primary key lookup to fetch the corresponding long URL destination
-        return urlrepo.findById(targetId)
-                .map(Urlmapping::getLongurl)
-                .orElseThrow(() -> new IllegalArgumentException("Short code does not exist!"));
+        return urlrepo.findById(shortCode)
+                .map(Urlmapping::getlongurl)
+                .orElseThrow(() -> new IllegalArgumentException("Short code does not exist!")).toString();
     }
 }
-

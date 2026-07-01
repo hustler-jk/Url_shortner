@@ -4,7 +4,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
-public interface Urlrepo extends JpaRepository<Urlmapping, Long> {
+public interface Urlrepo extends JpaRepository<Urlmapping, String> {
    Optional<Urlmapping> findBylongurl(String longurl);
 
 }
